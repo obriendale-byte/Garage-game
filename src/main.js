@@ -21,7 +21,7 @@ const camera=new T.PerspectiveCamera(45,1,.1,100);camera.position.set(7,5,8);
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1,0);controls.enableDamping=true;controls.minDistance=3;controls.maxDistance=16;controls.maxPolarAngle=Math.PI/2-.03;
 scene.add(new T.HemisphereLight(0xffffff,0x505050,2));const light=new T.DirectionalLight(0xffffff,2);light.position.set(4,8,3);scene.add(light);
 const mat=(c,m=0)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:.55});
-const steel=mat(0x68747c,.6),blue=mat(0x28628a,.4),rubber=mat(0x181818),glass=mat(0x263e4c,.3),red=mat(0xb23b30,.3),yellow=mat(0xe0b33b);
+const steel=mat(0x68747c,.6),blue=mat(0x28628a,.4),rubber=mat(0x181818),glass=mat(0x263e4c,.3),red=mat(0xb9b9b5,.35),yellow=mat(0xe0b33b);
 function box(parent,w,h,d,x,y,z,m){const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);parent.add(mesh);return mesh}
 box(scene,14,.15,14,0,-.08,0,mat(0x55585b));scene.add(new T.GridHelper(14,28,0x777777,0x666666));
 box(scene,14,5,.2,0,2.5,-6,mat(0x41494f));box(scene,.2,5,12,-6,2.5,0,mat(0x41494f));
@@ -29,11 +29,37 @@ for(const x of [-1.65,1.65]){box(scene,.28,3.5,.35,x,1.75,0,blue);box(scene,.65,
 const moving=new T.Group();scene.add(moving);
 for(const x of [-1,1])for(const z of [-1.1,1.1])box(moving,1.1,.12,.22,x*.98,.23,z,yellow);
 const car=new T.Group();moving.add(car);
-box(car,1.8,.38,4.1,0,.64,0,red);box(car,1.7,.55,1.85,0,1.1,-.45,glass);box(car,1.75,.12,1.9,0,1.42,-.45,red);
+box(car,1.8,.38,4.1,0,.64,0,red);box(car,1.7,.55,1.85,0,1.1,-.45,glass);box(car,1.75,.12,1.9,0,1.42,-.45,rubber);
 box(car,1.8,.25,.9,0,.93,-1.6,red);box(car,1.75,.12,.98,0,.48,1.55,steel);
 for(const x of [-.91,.91]){box(car,.12,.38,1.05,x,.88,1.52,red);for(const z of [-1.35,1.35]){const wheel=new T.Mesh(new T.CylinderGeometry(.34,.34,.24,28),rubber);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.34,z);car.add(wheel);const hub=new T.Mesh(new T.CylinderGeometry(.19,.19,.25,20),steel);hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);car.add(hub)}}
 box(car,.75,.34,.62,0,.83,1.48,steel);const coil=box(car,.18,.16,.4,.22,1.04,1.48,mat(0x242424));box(car,.34,.25,.36,-.57,.77,1.65,rubber);
 const bonnet=new T.Group();bonnet.position.set(0,1.13,.96);car.add(bonnet);box(bonnet,1.8,.1,1.08,0,0,.54,red);
+
+// CSL-inspired styling; independently modeled approximate geometry.
+const accent=mat(0xb91d28), lamp=mat(0xc6e6ff,.25), dark=mat(0x111418,.25);
+for(const x of [-.25,.25]){
+ box(car,.45,.59,.09,x,.72,2.07,accent);
+ box(car,.39,.53,.1,x,.72,2.12,dark);
+ for(let i=0;i<5;i++)box(car,.35,.018,.025,x,.52+i*.095,2.18,steel);
+}
+for(const x of [-.68,.68]){
+ box(car,.43,.15,.1,x,.98,2.04,lamp);
+ box(car,.43,.23,.1,x,.47,2.08,dark);
+ box(bonnet,.29,.015,.72,x*.65,.058,.52,dark);
+ box(bonnet,.025,.019,.72,x*.65+.15,.06,.52,accent);
+ box(car,.15,.07,3.3,x*1.35,.39,0,dark);
+ box(car,.36,.12,.07,x,.93,-2.08,accent);
+}
+box(car,1.94,.07,.3,0,.35,2.03,dark);
+box(car,1.7,.09,.18,0,1.1,-1.98,dark);
+for(const side of [-1,1]){
+ box(car,.28,.15,.22,side*1.02,1.13,.38,dark);
+ for(const z of [-1.35,1.35]){
+ const disc=new T.Mesh(new T.CylinderGeometry(.245,.245,.025,32),steel);disc.rotation.z=Math.PI/2;disc.position.set(side*1.035,.34,z);car.add(disc);
+ box(car,.045,.19,.12,side*1.06,.36,z+.17,accent);
+ for(let i=0;i<10;i++){const a=i*Math.PI/5;const spoke=box(car,.035,.25,.035,side*1.09,.34+Math.cos(a)*.12,z+Math.sin(a)*.12,dark);spoke.rotation.x=a;}
+ }
+}
 const ray=new T.Raycaster();let down;renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>8||!opened)return;const b=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),camera);if(ray.intersectObject(coil).length){notice=state.repaired?'Ignition coil: replaced.':'Ignition coil: inspect and scan for fault.';refresh()}});
 function resize(){const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(host);resize();
 renderer.setAnimationLoop(()=>{moving.position.y=T.MathUtils.lerp(moving.position.y,raised?1.8:0,.07);bonnet.rotation.x=T.MathUtils.lerp(bonnet.rotation.x,opened?-1.1:0,.1);controls.update();renderer.render(scene,camera)});
