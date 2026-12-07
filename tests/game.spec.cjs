@@ -5,7 +5,7 @@ test('complete repair, brake service and resale',async({page})=>{
  await page.goto('http://127.0.0.1:4173');
  const click=async(id)=>page.locator('#'+id).click();
  await expect(page.locator('#money')).toHaveText('£2000');
- await click('scan');await click('order');await click('bonnet');await click('repair');await click('bonnet');await click('lift');
+ await click('scan');await expect(page.locator('#order')).toBeDisabled();await click('bonnet');await page.getByRole('button',{name:'Test ignition circuit'}).click();await click('order');await click('repair');await click('bonnet');await click('lift');
  const bolt=page.getByRole('button',{name:/Undo bolt/});
  for(let i=0;i<5;i++)await bolt.click();
  await click('wheel');await click('lift');
