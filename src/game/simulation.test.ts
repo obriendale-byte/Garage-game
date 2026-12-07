@@ -1,0 +1,15 @@
+import { describe, expect, it } from 'vitest';
+import { act, clock, loadGame, newGame, type Action } from './simulation';
+const play = (...actions: Action[]) => actions.reduce(act, newGame());
+describe('Prototype economy and clock',()=>{
+ it('starts at £1500, 08:00 with one empty ramp',()=>{const s=newGame();expect(s.cash).toBe(1500);expect(s.minutes).toBe(480);expect(s.ramps).toHaveLength(1);expect(s.ramps[0]?.car).toBeNull();});
+ it('buys the fictional hatchback for £350 and occupies only one ramp',()=>{const s=play('buy');expect(s.cash).toBe(1150);expect(s.ramps[0]?.car).not.toBeNull();expect(act(s,'buy').cash).toBe(1150);});
+ it('charges £45 for a coil and delivers after exactly 60 game minutes',()=>{let s=play('buy','order-coil');expect(s.cash).toBe(1105);expect(s.orders[0]?.due).toBe(s.minutes+60);s=act(s,'wait');expect(s.inventory.coil).toBe(0);s=act(s,'wait');expect(s.inventory.coil).toBe(1);expect(s.orders).toHaveLength(0);});
+ it('moves the misfire after swapping and does not repair it',()=>{const s=play('buy','scan','swap','scan');expect(s.notice).toContain('P0302');expect(s.ramps[0]?.car?.repaired).toBe(false);});
+ it('requires five simulated fitting steps and a fresh scan',()=>{let s=play('buy','inspect','scan','swap','order-coil','wait','wait');for(let i=0;i<4;i++)s=act(s,'fit');expect(s.ramps[0]?.car?.repaired).toBe(false);s=act(s,'fit');expect(s.ramps[0]?.car?.repaired).toBe(true);expect(s.ramps[0]?.car?.verified).toBe(false);expect(s.inventory.coil).toBe(0);s=act(s,'scan');expect(s.ramps[0]?.car?.verified).toBe(true);expect(s.achievements).toContain('First fix');});
+ it('sells for £950 only after repair, clean rescan and checks',()=>{let s=play('buy','inspect','scan','swap','order-coil','wait','wait','fit','fit','fit','fit','fit');expect(act(s,'sell').cash).toBe(1105);s=act(s,'scan');expect(act(s,'sell').cash).toBe(1105);s=act(s,'check');s=act(s,'sell');expect(s.cash).toBe(2055);expect(s.ramps[0]?.car).toBeNull();expect(s.achievements).toContain('First sale');});
+ it('wrong spark-plug diagnosis costs money without fixing the misfire',()=>{const s=play('buy','order-plug','wait','wait','fit-plug','scan');expect(s.cash).toBe(1132);expect(s.ramps[0]?.car?.repaired).toBe(false);expect(s.notice).toContain('P0301');});
+ it('rolls across midnight and delivers across days',()=>{let s=newGame();s.minutes=1430;s=act(s,'buy');s=act(s,'order-coil');s=act(s,'wait');s=act(s,'wait');expect(Math.floor(s.minutes/1440)+1).toBe(2);expect(clock(s.minutes)).toBe('01:05');expect(s.inventory.coil).toBe(1);});
+ it('blocks engine tasks while the ramp is raised',()=>{const s=play('buy','lift');expect(act(s,'inspect').ramps[0]?.car?.inspected).toBe(false);expect(act(act(s,'lift'),'inspect').ramps[0]?.car?.inspected).toBe(true);});
+ it('preserves local save progress and rejects broken saves',()=>{const s=play('buy','inspect');expect(loadGame(JSON.stringify(s))).toEqual(s);expect(loadGame('{bad')).toEqual(newGame());expect(loadGame(JSON.stringify({...s,ramps:[]}))).toEqual(newGame());});
+});
