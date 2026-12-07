@@ -1,15 +1,19 @@
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const $=id=>document.getElementById(id);
-const initial={cash:2000,scanned:false,ordered:false,repaired:false};
+const initial={cash:2000,scanned:false,ordered:false,repaired:false,brakesRenewed:false};
 let state={...initial};try{state={...initial,...JSON.parse(localStorage.getItem('spanner-v1')||'{}')}}catch{}
-let raised=false,opened=false,wheelOff=false,bolts=5,caliperOff=false,notice='Inspect the vehicle and scan for faults.';
+let raised=false,opened=false,wheelOff=false,bolts=5,caliperOff=false,discOff=false,padsOff=false,notice='Inspect the vehicle and scan for faults.';
 const save=()=>{try{localStorage.setItem('spanner-v1',JSON.stringify(state))}catch{notice+=' Save unavailable.'}};
 const wheelButton=document.createElement('button');wheelButton.id='wheel';$('repair').after(wheelButton);wheelButton.onclick=()=>act(()=>{if(!raised||bolts!==0||caliperOff)return;wheelOff=!wheelOff;notice=wheelOff?'Front wheel removed. Inspect exposed brake disc and caliper.':'Front wheel refitted.'});
 const boltButton=document.createElement('button'),caliperButton=document.createElement('button');wheelButton.after(boltButton,caliperButton);
 boltButton.onclick=()=>act(()=>{if(!raised||wheelOff)return;bolts=bolts===0?5:bolts-1;notice=bolts===5?'All five bolts secured (simulated).':bolts+' bolts remaining.'});
-caliperButton.onclick=()=>act(()=>{if(!wheelOff)return;caliperOff=!caliperOff;notice=caliperOff?'Caliper removed and supported (simulated).':'Caliper refitted.'});
-function refresh(){boltButton.textContent=bolts===0?'Secure wheel bolts':'Undo bolt ('+bolts+'/5)';boltButton.disabled=!raised||wheelOff;caliperButton.textContent=caliperOff?'Refit caliper':'Remove caliper';caliperButton.disabled=!wheelOff; wheelButton.textContent=wheelOff?'Refit front wheel':'Remove front wheel';wheelButton.disabled=!raised||bolts!==0||caliperOff; $('money').textContent='£'+state.cash; $('status').textContent=notice; $('scan').disabled=state.scanned; $('order').disabled=!state.scanned||state.ordered||state.cash<85; $('repair').disabled=!state.ordered||state.repaired||!opened||raised; $('sell').disabled=!state.repaired||raised||opened; $('lift').textContent=raised?'Lower lift':'Raise lift'; $('bonnet').textContent=opened?'Close bonnet':'Open bonnet'; }
+caliperButton.onclick=()=>act(()=>{if(!wheelOff)return;if(caliperOff&&(discOff||padsOff))return;caliperOff=!caliperOff;notice=caliperOff?'Caliper removed and supported (simulated).':'Caliper refitted.'});
+const padButton=document.createElement('button'),discButton=document.createElement('button'),renewButton=document.createElement('button');caliperButton.after(padButton,discButton,renewButton);
+padButton.onclick=()=>act(()=>{if(!caliperOff||discOff)return;padsOff=!padsOff;notice=padsOff?'Pads removed. '+(state.brakesRenewed?'Replacement pads fitted previously.':'Worn pads found.'):'Pads refitted.'});
+discButton.onclick=()=>act(()=>{if(!caliperOff||!padsOff)return;discOff=!discOff;notice=discOff?'Brake disc removed.':'Brake disc refitted.'});
+renewButton.onclick=()=>act(()=>{if(!discOff||!padsOff||state.brakesRenewed||state.cash<120)return;state.cash-=120;state.brakesRenewed=true;notice='Replacement disc and pads purchased for £120. Reassemble the brakes.'});
+function refresh(){padButton.textContent=padsOff?'Refit pads':'Remove pads';padButton.disabled=!caliperOff||discOff;discButton.textContent=discOff?'Refit disc':'Remove disc';discButton.disabled=!caliperOff||!padsOff;renewButton.textContent='Buy brake kit £120';renewButton.disabled=!discOff||!padsOff||state.brakesRenewed||state.cash<120;boltButton.textContent=bolts===0?'Secure wheel bolts':'Undo bolt ('+bolts+'/5)';boltButton.disabled=!raised||wheelOff;caliperButton.textContent=caliperOff?'Refit caliper':'Remove caliper';caliperButton.disabled=!wheelOff||discOff||padsOff; wheelButton.textContent=wheelOff?'Refit front wheel':'Remove front wheel';wheelButton.disabled=!raised||bolts!==0||caliperOff; $('money').textContent='£'+state.cash; $('status').textContent=notice; $('scan').disabled=state.scanned; $('order').disabled=!state.scanned||state.ordered||state.cash<85; $('repair').disabled=!state.ordered||state.repaired||!opened||raised; $('sell').disabled=!state.repaired||raised||opened; $('lift').textContent=raised?'Lower lift':'Raise lift'; $('bonnet').textContent=opened?'Close bonnet':'Open bonnet'; }
 function act(fn){fn();save();refresh()}
 $('scan').onclick=()=>act(()=>{state.scanned=true;notice='Simulated fault: ignition coil circuit. Replacement costs £85.'});
 $('order').onclick=()=>act(()=>{state.cash-=85;state.ordered=true;notice='Replacement coil delivered (instant delivery in this prototype).'});
@@ -32,7 +36,7 @@ box(scene,14,5,.2,0,2.5,-6,mat(0x41494f));box(scene,.2,5,12,-6,2.5,0,mat(0x41494
 for(const x of [-1.65,1.65]){box(scene,.28,3.5,.35,x,1.75,0,blue);box(scene,.65,.12,.65,x,.06,0,steel)}
 const moving=new T.Group();scene.add(moving);
 for(const x of [-1,1])for(const z of [-1.1,1.1])box(moving,1.1,.12,.22,x*.98,.23,z,yellow);
-const car=new T.Group();moving.add(car);const removable=[];let frontCaliper;
+const car=new T.Group();moving.add(car);const removable=[];let frontCaliper,frontDisc;
 box(car,1.8,.38,4.1,0,.64,0,red);box(car,1.7,.55,1.85,0,1.1,-.45,glass);box(car,1.75,.12,1.9,0,1.42,-.45,rubber);
 box(car,1.8,.25,.9,0,.93,-1.6,red);box(car,1.75,.12,.98,0,.48,1.55,steel);
 for(const x of [-.91,.91]){box(car,.12,.38,1.05,x,.88,1.52,red);for(const z of [-1.35,1.35]){const wheel=new T.Mesh(new T.CylinderGeometry(.34,.34,.24,28),rubber);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.34,z);car.add(wheel);if(x>0&&z>0)removable.push(wheel);const hub=new T.Mesh(new T.CylinderGeometry(.19,.19,.25,20),steel);hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);car.add(hub);if(x>0&&z>0)removable.push(hub)}}
@@ -59,7 +63,7 @@ box(car,1.7,.09,.18,0,1.1,-1.98,dark);
 for(const side of [-1,1]){
  box(car,.28,.15,.22,side*1.02,1.13,.38,dark);
  for(const z of [-1.35,1.35]){
- const disc=new T.Mesh(new T.CylinderGeometry(.245,.245,.025,32),steel);disc.rotation.z=Math.PI/2;disc.position.set(side*1.035,.34,z);car.add(disc);
+ const disc=new T.Mesh(new T.CylinderGeometry(.245,.245,.025,32),steel);disc.rotation.z=Math.PI/2;disc.position.set(side*1.035,.34,z);car.add(disc);if(side>0&&z>0)frontDisc=disc;
  const cal=box(car,.045,.19,.12,side*1.06,.36,z+.17,accent);if(side>0&&z>0)frontCaliper=cal;
  for(let i=0;i<10;i++){const a=i*Math.PI/5;const spoke=box(car,.035,.25,.035,side*1.09,.34+Math.cos(a)*.12,z+Math.sin(a)*.12,dark);spoke.rotation.x=a;if(side>0&&z>0)removable.push(spoke);}
  }
@@ -77,5 +81,5 @@ box(scene,.7,1.1,.55,3,.55,-5,blue);
 for(let i=0;i<6;i++)box(car,.13,.09,.13,.22,1.03,1.1+i*.13,dark);
 const ray=new T.Raycaster();let down;renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>8||!opened)return;const b=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),camera);if(ray.intersectObject(coil).length){notice=state.repaired?'Ignition coil: replaced.':'Ignition coil: inspect and scan for fault.';refresh()}});
 function resize(){const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(host);resize();
-renderer.setAnimationLoop(()=>{moving.position.y=T.MathUtils.lerp(moving.position.y,raised?1.8:0,.07);bonnet.rotation.x=T.MathUtils.lerp(bonnet.rotation.x,opened?-1.1:0,.1);for(const mesh of removable)mesh.visible=!wheelOff;if(frontCaliper)frontCaliper.visible=!caliperOff;controls.update();renderer.render(scene,camera)});
+renderer.setAnimationLoop(()=>{moving.position.y=T.MathUtils.lerp(moving.position.y,raised?1.8:0,.07);bonnet.rotation.x=T.MathUtils.lerp(bonnet.rotation.x,opened?-1.1:0,.1);for(const mesh of removable)mesh.visible=!wheelOff;if(frontCaliper)frontCaliper.visible=!caliperOff;if(frontDisc)frontDisc.visible=!discOff;controls.update();renderer.render(scene,camera)});
 }catch(e){$('scene').textContent='3D unavailable on this device. Repair controls remain usable.';console.error(e)}
