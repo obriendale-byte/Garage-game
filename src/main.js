@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const $=id=>document.getElementById(id);
-const initial={cash:2000,scanned:false,ordered:false,repaired:false,brakesRenewed:false,inspected:false};
+const initial={cash:2000,scanned:false,tested:false,ordered:false,repaired:false,brakesRenewed:false,inspected:false};
 let state={...initial};try{state={...initial,...JSON.parse(localStorage.getItem('spanner-v1')||'{}')}}catch{}
 let raised=false,opened=false,wheelOff=false,bolts=5,tightening=false,caliperOff=false,discOff=false,padsOff=false,notice='Inspect the vehicle and scan for faults.';
 const save=()=>{try{localStorage.setItem('spanner-v1',JSON.stringify(state))}catch{notice+=' Save unavailable.'}};
@@ -20,7 +20,9 @@ const diagnostics=document.createElement('details');
 const diagnosticTitle=document.createElement('summary');diagnosticTitle.textContent='Diagnostic scanner — live data';
 const diagnosticData=document.createElement('pre');diagnosticData.style.whiteSpace='pre-wrap';
 diagnostics.append(diagnosticTitle,diagnosticData);$('scan').after(diagnostics);
-function refresh(){diagnosticData.textContent=!state.scanned?'Connect scanner using Scan first.':[
+const meter=document.createElement('button');meter.textContent='Test ignition circuit';diagnostics.after(meter);
+meter.onclick=()=>act(()=>{if(!state.scanned||!opened||raised)return;state.tested=true;notice='Simulated guided test: supply and wiring checks pass; coil substitution confirms fault.'});
+function refresh(){meter.disabled=!state.scanned||!opened||raised||state.tested||state.repaired;diagnosticData.textContent=!state.scanned?'Connect scanner using Scan first.':[
 'ECU: Engine control module',
 'DTC: '+(state.repaired?'No active faults':'P0351 — Ignition coil A primary/secondary circuit'),
 'Engine speed: '+(state.repaired?'780':'710–850')+' rpm (simulated idle)',
@@ -28,9 +30,9 @@ function refresh(){diagnosticData.textContent=!state.scanned?'Connect scanner us
 'Battery: 13.9 V (simulated charging)',
 'Cylinder 1 misfire counter: '+(state.repaired?'0':'24'),
 'Data is fictional training telemetry, not measured vehicle data.'
-].join('\n');inspectButton.disabled=raised||opened||wheelOff||bolts!==5||!state.repaired;padButton.textContent=padsOff?'Refit pads':'Remove pads';padButton.disabled=!caliperOff||discOff;discButton.textContent=discOff?'Refit disc':'Remove disc';discButton.disabled=!caliperOff||!padsOff;renewButton.textContent='Buy brake kit £120';renewButton.disabled=!discOff||!padsOff||state.brakesRenewed||state.cash<120;boltButton.textContent=tightening?'Tighten bolt ('+bolts+'/5)':'Undo bolt ('+bolts+'/5)';boltButton.disabled=!raised||wheelOff||(!tightening&&bolts===0);caliperButton.textContent=caliperOff?'Refit caliper':'Remove caliper';caliperButton.disabled=!wheelOff||discOff||padsOff; wheelButton.textContent=wheelOff?'Refit front wheel':'Remove front wheel';wheelButton.disabled=!raised||bolts!==0||caliperOff||tightening; $('money').textContent='£'+state.cash; $('status').textContent=notice; $('scan').disabled=state.scanned; $('order').disabled=!state.scanned||state.ordered||state.cash<85; $('repair').disabled=!state.ordered||state.repaired||!opened||raised; $('sell').disabled=!state.repaired||!state.inspected||raised||opened; $('lift').textContent=raised?'Lower lift':'Raise lift'; $('bonnet').textContent=opened?'Close bonnet':'Open bonnet'; }
+].join('\n');inspectButton.disabled=raised||opened||wheelOff||bolts!==5||!state.repaired;padButton.textContent=padsOff?'Refit pads':'Remove pads';padButton.disabled=!caliperOff||discOff;discButton.textContent=discOff?'Refit disc':'Remove disc';discButton.disabled=!caliperOff||!padsOff;renewButton.textContent='Buy brake kit £120';renewButton.disabled=!discOff||!padsOff||state.brakesRenewed||state.cash<120;boltButton.textContent=tightening?'Tighten bolt ('+bolts+'/5)':'Undo bolt ('+bolts+'/5)';boltButton.disabled=!raised||wheelOff||(!tightening&&bolts===0);caliperButton.textContent=caliperOff?'Refit caliper':'Remove caliper';caliperButton.disabled=!wheelOff||discOff||padsOff; wheelButton.textContent=wheelOff?'Refit front wheel':'Remove front wheel';wheelButton.disabled=!raised||bolts!==0||caliperOff||tightening; $('money').textContent='£'+state.cash; $('status').textContent=notice; $('scan').disabled=state.scanned; $('order').disabled=!state.tested||state.ordered||state.cash<85; $('repair').disabled=!state.ordered||state.repaired||!opened||raised; $('sell').disabled=!state.repaired||!state.inspected||raised||opened; $('lift').textContent=raised?'Lower lift':'Raise lift'; $('bonnet').textContent=opened?'Close bonnet':'Open bonnet'; }
 function act(fn){fn();save();refresh()}
-$('scan').onclick=()=>act(()=>{state.scanned=true;notice='P0351: ignition coil A circuit fault. Inspect scanner data. Prototype replacement coil costs £85.'});
+$('scan').onclick=()=>act(()=>{state.scanned=true;notice='P0351: ignition coil A circuit fault. Open bonnet and test ignition circuit before ordering parts.'});
 $('order').onclick=()=>act(()=>{state.cash-=85;state.ordered=true;notice='Replacement coil delivered (instant delivery in this prototype).'});
 $('repair').onclick=()=>act(()=>{state.repaired=true;notice='Coil fitted. Simulated fault cleared.'});
 $('sell').onclick=()=>act(()=>{const proceeds=state.brakesRenewed?650:450;state={...initial,cash:state.cash+proceeds};notice='Vehicle sold; £'+proceeds+' credited. Next training vehicle ready.'});
