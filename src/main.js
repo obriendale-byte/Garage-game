@@ -22,6 +22,11 @@ const diagnosticData=document.createElement('pre');diagnosticData.style.whiteSpa
 diagnostics.append(diagnosticTitle,diagnosticData);$('scan').after(diagnostics);
 const meter=document.createElement('button');meter.textContent='Test ignition circuit';diagnostics.after(meter);
 meter.onclick=()=>act(()=>{if(!state.scanned||!opened||raised)return;state.tested=true;notice='Simulated guided test: supply and wiring checks pass; coil substitution confirms fault.'});
+const practice=document.createElement('details'),practiceTitle=document.createElement('summary'),scenario=document.createElement('select'),answer=document.createElement('select'),check=document.createElement('button'),feedback=document.createElement('output');
+practiceTitle.textContent='Electrical fault training academy';scenario.setAttribute('aria-label','Training scenario');answer.setAttribute('aria-label','Diagnosis');
+const cases=[{name:'Case A — P0351',supply:'12.4 V',ground:'0.2 Ω',wire:'0.2 Ω',cause:'Coil fault'},{name:'Case B — P0351',supply:'12.4 V',ground:'0.2 Ω',wire:'OL',cause:'Open harness wire'},{name:'Case C — P0351',supply:'12.4 V',ground:'8.5 Ω',wire:'0.2 Ω',cause:'High resistance earth'}];
+for(const c of cases)scenario.add(new Option(c.name,c.name));for(const c of cases)answer.add(new Option(c.cause,c.cause));
+const evidence=document.createElement('p');function showCase(){const c=cases[scenario.selectedIndex];evidence.textContent='Simulated evidence: supply '+c.supply+'; isolated earth '+c.ground+'; isolated harness '+c.wire+'. In this exercise all other checks are assumed complete.';feedback.textContent='';}scenario.onchange=showCase;check.textContent='Submit diagnosis';check.onclick=()=>{feedback.textContent=answer.value===cases[scenario.selectedIndex].cause?' Correct diagnosis.':' Incorrect — review the circuit evidence before replacing parts.';};practice.append(practiceTitle,scenario,evidence,answer,check,feedback);meter.after(practice);showCase();
 const meterPanel=document.createElement('details');const meterHeading=document.createElement('summary');meterHeading.textContent='Digital multimeter practice';meterPanel.append(meterHeading);
 const mode=document.createElement('select'),point=document.createElement('select'),reading=document.createElement('output');
 mode.setAttribute('aria-label','Meter mode');point.setAttribute('aria-label','Test point');
