@@ -22,6 +22,14 @@ const diagnosticData=document.createElement('pre');diagnosticData.style.whiteSpa
 diagnostics.append(diagnosticTitle,diagnosticData);$('scan').after(diagnostics);
 const meter=document.createElement('button');meter.textContent='Test ignition circuit';diagnostics.after(meter);
 meter.onclick=()=>act(()=>{if(!state.scanned||!opened||raised)return;state.tested=true;notice='Simulated guided test: supply and wiring checks pass; coil substitution confirms fault.'});
+const meterPanel=document.createElement('details');const meterHeading=document.createElement('summary');meterHeading.textContent='Digital multimeter practice';meterPanel.append(meterHeading);
+const mode=document.createElement('select'),point=document.createElement('select'),reading=document.createElement('output');
+mode.setAttribute('aria-label','Meter mode');point.setAttribute('aria-label','Test point');
+for(const v of ['DC voltage','Resistance','Continuity'])mode.add(new Option(v,v));
+for(const v of ['Supply (powered)','Ground wire (isolated)','Harness wire (isolated)'])point.add(new Option(v,v));
+const measure=document.createElement('button');measure.textContent='Take reading';
+meterPanel.append(mode,point,measure,reading);meter.after(meterPanel);
+measure.onclick=()=>{if(!opened||raised||!state.scanned){reading.textContent=' Scan and open bonnet first.';return}const powered=point.selectedIndex===0;if(powered&&mode.selectedIndex!==0){reading.textContent=' Unsafe mode: isolate power before resistance or continuity testing.';return}if(!powered&&mode.selectedIndex===0){reading.textContent=' 0 V — isolated training circuit.';return}reading.textContent=powered?' 12.4 V (simulated)':mode.selectedIndex===1?' 0.2 Ω (simulated)':' Continuity — pass (simulated)';};
 function refresh(){meter.disabled=!state.scanned||!opened||raised||state.tested||state.repaired;diagnosticData.textContent=!state.scanned?'Connect scanner using Scan first.':[
 'ECU: Engine control module',
 'DTC: '+(state.repaired?'No active faults':'P0351 — Ignition coil A primary/secondary circuit'),
