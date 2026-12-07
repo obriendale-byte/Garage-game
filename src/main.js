@@ -60,6 +60,17 @@ for(const side of [-1,1]){
  for(let i=0;i<10;i++){const a=i*Math.PI/5;const spoke=box(car,.035,.25,.035,side*1.09,.34+Math.cos(a)*.12,z+Math.sin(a)*.12,dark);spoke.rotation.x=a;}
  }
 }
+
+// Workshop equipment and lighting.
+for(const x of [-4,0,4]){
+ box(scene,2.5,.08,.3,x,4.5,-3,mat(0xffffff));
+ const fixture=new T.PointLight(0xffffff,12,9);fixture.position.set(x,4.3,-3);scene.add(fixture);
+}
+box(scene,3,.9,.65,-3,.48,-5.5,dark);
+box(scene,3.1,.1,.75,-3,.98,-5.5,steel);
+for(let i=0;i<4;i++){box(scene,2.8,.14,.04,-3,.2+i*.19,-5.15,accent);box(scene,.65,.035,.06,-3,.2+i*.19,-5.1,steel)}
+box(scene,.7,1.1,.55,3,.55,-5,blue);
+for(let i=0;i<6;i++)box(car,.13,.09,.13,.22,1.03,1.1+i*.13,dark);
 const ray=new T.Raycaster();let down;renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>8||!opened)return;const b=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),camera);if(ray.intersectObject(coil).length){notice=state.repaired?'Ignition coil: replaced.':'Ignition coil: inspect and scan for fault.';refresh()}});
 function resize(){const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(host);resize();
 renderer.setAnimationLoop(()=>{moving.position.y=T.MathUtils.lerp(moving.position.y,raised?1.8:0,.07);bonnet.rotation.x=T.MathUtils.lerp(bonnet.rotation.x,opened?-1.1:0,.1);controls.update();renderer.render(scene,camera)});
