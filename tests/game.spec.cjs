@@ -1,0 +1,26 @@
+const {test,expect}=require('@playwright/test');
+test.use({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+test('complete repair, brake service and resale',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:4173');
+ const click=async(id)=>page.locator('#'+id).click();
+ await expect(page.locator('#money')).toHaveText('£2000');
+ await click('scan');await click('order');await click('bonnet');await click('repair');await click('bonnet');await click('lift');
+ const bolt=page.getByRole('button',{name:/Undo bolt/});
+ for(let i=0;i<5;i++)await bolt.click();
+ await click('wheel');await click('lift');
+ await expect(page.locator('#status')).toContainText('Refit wheel');
+ await page.getByRole('button',{name:'Remove caliper',exact:true}).click();
+ await page.getByRole('button',{name:'Remove pads',exact:true}).click();
+ await page.getByRole('button',{name:'Remove disc',exact:true}).click();
+ await page.getByRole('button',{name:'Buy brake kit £120'}).click();
+ await page.getByRole('button',{name:'Refit disc',exact:true}).click();
+ await page.getByRole('button',{name:'Refit pads',exact:true}).click();
+ await page.getByRole('button',{name:'Refit caliper',exact:true}).click();
+ await click('wheel');await expect(page.locator('#wheel')).toBeDisabled();
+ for(let i=0;i<5;i++)await page.getByRole('button',{name:/Tighten bolt/}).click();
+ await click('lift');await expect(page.locator('#sell')).toBeDisabled();
+ await page.getByRole('button',{name:'Final inspection'}).click();
+ await click('sell');await expect(page.locator('#money')).toHaveText('£2445');
+ expect(errors).toEqual([]);
+});
