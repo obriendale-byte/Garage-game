@@ -16,9 +16,21 @@ renewButton.onclick=()=>act(()=>{if(!discOff||!padsOff||state.brakesRenewed||sta
 const inspectButton=document.createElement('button');renewButton.after(inspectButton);
 inspectButton.textContent='Final inspection';
 inspectButton.onclick=()=>act(()=>{if(raised||opened||wheelOff||bolts!==5||!state.repaired)return;state.inspected=true;notice=state.brakesRenewed?'Inspection passed: ignition and brakes renewed.':'Inspection passed for ignition repair; worn brakes reduce resale value.'});
-function refresh(){inspectButton.disabled=raised||opened||wheelOff||bolts!==5||!state.repaired;padButton.textContent=padsOff?'Refit pads':'Remove pads';padButton.disabled=!caliperOff||discOff;discButton.textContent=discOff?'Refit disc':'Remove disc';discButton.disabled=!caliperOff||!padsOff;renewButton.textContent='Buy brake kit £120';renewButton.disabled=!discOff||!padsOff||state.brakesRenewed||state.cash<120;boltButton.textContent=tightening?'Tighten bolt ('+bolts+'/5)':'Undo bolt ('+bolts+'/5)';boltButton.disabled=!raised||wheelOff||(!tightening&&bolts===0);caliperButton.textContent=caliperOff?'Refit caliper':'Remove caliper';caliperButton.disabled=!wheelOff||discOff||padsOff; wheelButton.textContent=wheelOff?'Refit front wheel':'Remove front wheel';wheelButton.disabled=!raised||bolts!==0||caliperOff||tightening; $('money').textContent='£'+state.cash; $('status').textContent=notice; $('scan').disabled=state.scanned; $('order').disabled=!state.scanned||state.ordered||state.cash<85; $('repair').disabled=!state.ordered||state.repaired||!opened||raised; $('sell').disabled=!state.repaired||!state.inspected||raised||opened; $('lift').textContent=raised?'Lower lift':'Raise lift'; $('bonnet').textContent=opened?'Close bonnet':'Open bonnet'; }
+const diagnostics=document.createElement('details');
+const diagnosticTitle=document.createElement('summary');diagnosticTitle.textContent='Diagnostic scanner — live data';
+const diagnosticData=document.createElement('pre');diagnosticData.style.whiteSpace='pre-wrap';
+diagnostics.append(diagnosticTitle,diagnosticData);$('scan').after(diagnostics);
+function refresh(){diagnosticData.textContent=!state.scanned?'Connect scanner using Scan first.':[
+'ECU: Engine control module',
+'DTC: '+(state.repaired?'No active faults':'P0351 — Ignition coil A primary/secondary circuit'),
+'Engine speed: '+(state.repaired?'780':'710–850')+' rpm (simulated idle)',
+'Coolant: 87 °C (simulated)',
+'Battery: 13.9 V (simulated charging)',
+'Cylinder 1 misfire counter: '+(state.repaired?'0':'24'),
+'Data is fictional training telemetry, not measured vehicle data.'
+].join('\n');inspectButton.disabled=raised||opened||wheelOff||bolts!==5||!state.repaired;padButton.textContent=padsOff?'Refit pads':'Remove pads';padButton.disabled=!caliperOff||discOff;discButton.textContent=discOff?'Refit disc':'Remove disc';discButton.disabled=!caliperOff||!padsOff;renewButton.textContent='Buy brake kit £120';renewButton.disabled=!discOff||!padsOff||state.brakesRenewed||state.cash<120;boltButton.textContent=tightening?'Tighten bolt ('+bolts+'/5)':'Undo bolt ('+bolts+'/5)';boltButton.disabled=!raised||wheelOff||(!tightening&&bolts===0);caliperButton.textContent=caliperOff?'Refit caliper':'Remove caliper';caliperButton.disabled=!wheelOff||discOff||padsOff; wheelButton.textContent=wheelOff?'Refit front wheel':'Remove front wheel';wheelButton.disabled=!raised||bolts!==0||caliperOff||tightening; $('money').textContent='£'+state.cash; $('status').textContent=notice; $('scan').disabled=state.scanned; $('order').disabled=!state.scanned||state.ordered||state.cash<85; $('repair').disabled=!state.ordered||state.repaired||!opened||raised; $('sell').disabled=!state.repaired||!state.inspected||raised||opened; $('lift').textContent=raised?'Lower lift':'Raise lift'; $('bonnet').textContent=opened?'Close bonnet':'Open bonnet'; }
 function act(fn){fn();save();refresh()}
-$('scan').onclick=()=>act(()=>{state.scanned=true;notice='Simulated fault: ignition coil circuit. Replacement costs £85.'});
+$('scan').onclick=()=>act(()=>{state.scanned=true;notice='P0351: ignition coil A circuit fault. Inspect scanner data. Prototype replacement coil costs £85.'});
 $('order').onclick=()=>act(()=>{state.cash-=85;state.ordered=true;notice='Replacement coil delivered (instant delivery in this prototype).'});
 $('repair').onclick=()=>act(()=>{state.repaired=true;notice='Coil fitted. Simulated fault cleared.'});
 $('sell').onclick=()=>act(()=>{const proceeds=state.brakesRenewed?650:450;state={...initial,cash:state.cash+proceeds};notice='Vehicle sold; £'+proceeds+' credited. Next training vehicle ready.'});
