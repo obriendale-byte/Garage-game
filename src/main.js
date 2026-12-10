@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const $=id=>document.getElementById(id);
 const initial={cash:2000,scanned:false,tested:false,ordered:false,repaired:false,brakesRenewed:false,inspected:false};
@@ -54,14 +56,14 @@ $('bonnet').onclick=()=>act(()=>{if(raised){notice='Lower lift before opening bo
 refresh();
 try{
 const scene=new T.Scene();scene.background=new T.Color(0x252d34);
-const host=$('scene'),renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));host.appendChild(renderer.domElement);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
-const camera=new T.PerspectiveCamera(45,1,.1,100);camera.position.set(7,5,8);
+const host=$('scene'),renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));host.appendChild(renderer.domElement);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;const pmrem=new T.PMREMGenerator(renderer);const room=new RoomEnvironment();scene.environment=pmrem.fromScene(room,.04).texture;room.dispose();pmrem.dispose();
+const camera=new T.PerspectiveCamera(45,1,.1,100);camera.position.set(5.4,3.5,6.2);
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1,0);controls.enableDamping=true;controls.minDistance=3;controls.maxDistance=16;controls.maxPolarAngle=Math.PI/2-.03;
 scene.add(new T.HemisphereLight(0xffffff,0x505050,2));const light=new T.DirectionalLight(0xffffff,2);light.position.set(4,8,3);light.castShadow=true;light.shadow.mapSize.set(1024,1024);Object.assign(light.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.5,far:22});light.shadow.bias=-.0004;scene.add(light);
 const mat=(c,m=0)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:.55});
-const steel=mat(0x68747c,.6),blue=mat(0x28628a,.4),rubber=mat(0x181818),glass=mat(0x263e4c,.3),red=mat(0xb9b9b5,.35),yellow=mat(0xe0b33b);
-function box(parent,w,h,d,x,y,z,m){const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh}
-box(scene,14,.15,14,0,-.08,0,mat(0x55585b));scene.add(new T.GridHelper(14,28,0x777777,0x666666));
+const steel=mat(0x68747c,.6),blue=mat(0x28628a,.4),rubber=mat(0x181818),glass=mat(0x263e4c,.3),red=new T.MeshPhysicalMaterial({color:0x777e85,metalness:.55,roughness:.28,clearcoat:1,clearcoatRoughness:.15}),yellow=mat(0xe0b33b);
+function box(parent,w,h,d,x,y,z,m){const mesh=new T.Mesh((m===red?new RoundedBoxGeometry(w,h,d,3,Math.min(w,h,d)*.35):new T.BoxGeometry(w,h,d)),m);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh}
+const cv=document.createElement('canvas');cv.width=cv.height=256;const ctx=cv.getContext('2d');const pixels=ctx.createImageData(256,256);for(let i=0;i<pixels.data.length;i+=4){const v=105+Math.floor(Math.random()*35);pixels.data.set([v,v,v,255],i)}ctx.putImageData(pixels,0,0);const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(12,12);box(scene,14,.15,14,0,-.08,0,new T.MeshStandardMaterial({map:tex,roughness:.85}));
 box(scene,14,5,.2,0,2.5,-6,mat(0x41494f));box(scene,.2,5,12,-6,2.5,0,mat(0x41494f));
 for(const x of [-1.65,1.65]){box(scene,.28,3.5,.35,x,1.75,0,blue);box(scene,.65,.12,.65,x,.06,0,steel)}
 const moving=new T.Group();scene.add(moving);
@@ -123,6 +125,9 @@ for(let i=0;i<5;i++)box(scene,.23,.008,.65,-2.4,.007,-2.4+i*.42,dark);
 box(scene,2.5,.08,.55,3.6,1.5,-5.5,steel);
 for(let i=0;i<5;i++)box(scene,.27,.3,.35,2.65+i*.43,1.69,-5.5,i%2?blue:dark);
 box(scene,14,.18,.12,0,.25,-5.86,yellow);
+for(const x of [-.48,.48]){box(car,.21,.12,.65,x,1.02,1.48,dark);for(let i=0;i<4;i++)box(car,.19,.035,.035,x,1.09,1.23+i*.14,steel);}
+for(const x of [-.65,.65]){const pipe=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(x,.85,1.95),new T.Vector3(x,1.02,1.7),new T.Vector3(x*.65,1.02,1.32)]),12,.045,8,false),rubber);car.add(pipe);}
+const views=document.createElement('div');host.after(views);for(const [label,pos,target] of [['Garage',[5.4,3.5,6.2],[0,1,0]],['Engine bay',[2.1,3.1,3.7],[0,1,1.45]],['Front brakes',[3.5,1.3,2.4],[1,.34,1.35]]]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{camera.position.set(pos[0],pos[1]+moving.position.y,pos[2]);controls.target.set(target[0],target[1]+moving.position.y,target[2]);controls.update()};views.append(b)}const version=document.createElement('small');version.textContent='Prototype 0.4';views.append(version);
 const ray=new T.Raycaster();let down;renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>8||!opened)return;const b=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),camera);if(ray.intersectObject(coil).length){notice=state.repaired?'Ignition coil: replaced.':'Ignition coil: inspect and scan for fault.';refresh()}});
 function resize(){const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(host);resize();
 renderer.setAnimationLoop(()=>{moving.position.y=T.MathUtils.lerp(moving.position.y,raised?1.8:0,.07);bonnet.rotation.x=T.MathUtils.lerp(bonnet.rotation.x,opened?-1.1:0,.1);for(const mesh of removable)mesh.visible=!wheelOff;if(frontCaliper)frontCaliper.visible=!caliperOff;if(frontDisc)frontDisc.visible=!discOff;controls.update();renderer.render(scene,camera)});
