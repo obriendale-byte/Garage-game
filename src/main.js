@@ -127,8 +127,23 @@ for(let i=0;i<5;i++)box(scene,.27,.3,.35,2.65+i*.43,1.69,-5.5,i%2?blue:dark);
 box(scene,14,.18,.12,0,.25,-5.86,yellow);
 for(const x of [-.48,.48]){box(car,.21,.12,.65,x,1.02,1.48,dark);for(let i=0;i<4;i++)box(car,.19,.035,.035,x,1.09,1.23+i*.14,steel);}
 for(const x of [-.65,.65]){const pipe=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(x,.85,1.95),new T.Vector3(x,1.02,1.7),new T.Vector3(x*.65,1.02,1.32)]),12,.045,8,false),rubber);car.add(pipe);}
-const views=document.createElement('div');host.after(views);for(const [label,pos,target] of [['Garage',[5.4,3.5,6.2],[0,1,0]],['Engine bay',[2.1,3.1,3.7],[0,1,1.45]],['Front brakes',[3.5,1.3,2.4],[1,.34,1.35]]]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{camera.position.set(pos[0],pos[1]+moving.position.y,pos[2]);controls.target.set(target[0],target[1]+moving.position.y,target[2]);controls.update()};views.append(b)}const version=document.createElement('small');version.textContent='Prototype 0.4';views.append(version);
+const views=document.createElement('div');host.after(views);for(const [label,pos,target] of [['Garage',[5.4,3.5,6.2],[0,1,0]],['Engine bay',[2.1,3.1,3.7],[0,1,1.45]],['Front brakes',[3.5,1.3,2.4],[1,.34,1.35]]]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{camera.position.set(pos[0],pos[1]+moving.position.y,pos[2]);controls.target.set(target[0],target[1]+moving.position.y,target[2]);controls.update()};views.append(b)}const version=document.createElement('small');version.textContent='Prototype 0.5';views.append(version);
+// Reference-inspired serviceable front brake assembly.
+const rotorDetail=new T.Group(),caliperDetail=new T.Group(),padDetail=new T.Group();car.add(rotorDetail,caliperDetail,padDetail);
+const brushed=new T.MeshStandardMaterial({color:0xbfc3c6,metalness:.85,roughness:.36}),hubMat=mat(0x55575a,.7),blueCal=mat(0x1260c8,.55);
+function axial(parent,r,d,x,y,z,m){const o=new T.Mesh(new T.CylinderGeometry(r,r,d,48),m);o.rotation.z=Math.PI/2;o.position.set(x,y,z);parent.add(o);return o}
+const cy=.34,cz=1.35;
+axial(rotorDetail,.247,.035,1.05,cy,cz,brushed);
+axial(rotorDetail,.135,.045,1.075,cy,cz,hubMat);
+for(let i=0;i<24;i++){const a=i*Math.PI/12;for(const rad of [.18,.215])axial(rotorDetail,.009,.002,1.069,cy+Math.cos(a+rad)*rad,cz+Math.sin(a+rad)*rad,dark);}
+axial(car,.085,.065,1.04,cy,cz,steel);
+for(let i=0;i<5;i++){const a=i*Math.PI*2/5;axial(rotorDetail,.012,.004,1.099,cy+.085*Math.cos(a),cz+.085*Math.sin(a),dark);}
+for(let i=0;i<3;i++){const a=-.5+i*.5;const mesh=new T.Mesh(new RoundedBoxGeometry(.105,.12,.105,3,.025),blueCal);mesh.position.set(1.09,cy+Math.sin(a)*.22,cz+Math.cos(a)*.22);mesh.rotation.x=-a;caliperDetail.add(mesh);}
+box(padDetail,.025,.13,.07,1.075,cy,cz+.185,dark);
+const strut=new T.Mesh(new T.CylinderGeometry(.045,.045,.49,20),steel);strut.position.set(.78,.65,cz);car.add(strut);
+const springPoints=[];for(let i=0;i<=120;i++){const a=i/120*Math.PI*12;springPoints.push(new T.Vector3(.78+.083*Math.cos(a),.52+i/120*.35,cz+.083*Math.sin(a)));}car.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(springPoints),120,.012,8,false),dark));
+if(frontDisc)frontDisc.visible=false;if(frontCaliper)frontCaliper.visible=false;
 const ray=new T.Raycaster();let down;renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>8||!opened)return;const b=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),camera);if(ray.intersectObject(coil).length){notice=state.repaired?'Ignition coil: replaced.':'Ignition coil: inspect and scan for fault.';refresh()}});
 function resize(){const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(host);resize();
-renderer.setAnimationLoop(()=>{moving.position.y=T.MathUtils.lerp(moving.position.y,raised?1.8:0,.07);bonnet.rotation.x=T.MathUtils.lerp(bonnet.rotation.x,opened?-1.1:0,.1);for(const mesh of removable)mesh.visible=!wheelOff;if(frontCaliper)frontCaliper.visible=!caliperOff;if(frontDisc)frontDisc.visible=!discOff;controls.update();renderer.render(scene,camera)});
+renderer.setAnimationLoop(()=>{moving.position.y=T.MathUtils.lerp(moving.position.y,raised?1.8:0,.07);bonnet.rotation.x=T.MathUtils.lerp(bonnet.rotation.x,opened?-1.1:0,.1);for(const mesh of removable)mesh.visible=!wheelOff;rotorDetail.visible=!discOff;caliperDetail.visible=!caliperOff;padDetail.visible=!padsOff;controls.update();renderer.render(scene,camera)});
 }catch(e){$('scene').textContent='3D unavailable on this device. Repair controls remain usable.';console.error(e)}
