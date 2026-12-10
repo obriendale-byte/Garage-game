@@ -54,20 +54,20 @@ $('bonnet').onclick=()=>act(()=>{if(raised){notice='Lower lift before opening bo
 refresh();
 try{
 const scene=new T.Scene();scene.background=new T.Color(0x252d34);
-const host=$('scene'),renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));host.appendChild(renderer.domElement);
+const host=$('scene'),renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));host.appendChild(renderer.domElement);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
 const camera=new T.PerspectiveCamera(45,1,.1,100);camera.position.set(7,5,8);
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1,0);controls.enableDamping=true;controls.minDistance=3;controls.maxDistance=16;controls.maxPolarAngle=Math.PI/2-.03;
-scene.add(new T.HemisphereLight(0xffffff,0x505050,2));const light=new T.DirectionalLight(0xffffff,2);light.position.set(4,8,3);scene.add(light);
+scene.add(new T.HemisphereLight(0xffffff,0x505050,2));const light=new T.DirectionalLight(0xffffff,2);light.position.set(4,8,3);light.castShadow=true;light.shadow.mapSize.set(1024,1024);Object.assign(light.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.5,far:22});light.shadow.bias=-.0004;scene.add(light);
 const mat=(c,m=0)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:.55});
 const steel=mat(0x68747c,.6),blue=mat(0x28628a,.4),rubber=mat(0x181818),glass=mat(0x263e4c,.3),red=mat(0xb9b9b5,.35),yellow=mat(0xe0b33b);
-function box(parent,w,h,d,x,y,z,m){const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);parent.add(mesh);return mesh}
+function box(parent,w,h,d,x,y,z,m){const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh}
 box(scene,14,.15,14,0,-.08,0,mat(0x55585b));scene.add(new T.GridHelper(14,28,0x777777,0x666666));
 box(scene,14,5,.2,0,2.5,-6,mat(0x41494f));box(scene,.2,5,12,-6,2.5,0,mat(0x41494f));
 for(const x of [-1.65,1.65]){box(scene,.28,3.5,.35,x,1.75,0,blue);box(scene,.65,.12,.65,x,.06,0,steel)}
 const moving=new T.Group();scene.add(moving);
 for(const x of [-1,1])for(const z of [-1.1,1.1])box(moving,1.1,.12,.22,x*.98,.23,z,yellow);
 const car=new T.Group();moving.add(car);const removable=[];let frontCaliper,frontDisc;
-box(car,1.8,.38,4.1,0,.64,0,red);box(car,1.7,.55,1.85,0,1.1,-.45,glass);box(car,1.75,.12,1.9,0,1.42,-.45,rubber);
+box(car,1.8,.38,4.1,0,.64,0,red);function taperedCabin(){const shape=new T.Shape();shape.moveTo(-.98,.93);shape.lineTo(.55,.93);shape.lineTo(.02,1.43);shape.lineTo(-.85,1.43);shape.lineTo(-1.48,.93);shape.closePath();const g=new T.ExtrudeGeometry(shape,{depth:1.48,bevelEnabled:true,bevelSize:.045,bevelThickness:.045,bevelSegments:2,steps:1});g.translate(0,0,-.74);g.rotateY(-Math.PI/2);const mesh=new T.Mesh(g,glass);mesh.castShadow=true;car.add(mesh);}taperedCabin();box(car,1.49,.065,.91,0,1.45,-.42,rubber);
 box(car,1.8,.25,.9,0,.93,-1.6,red);box(car,1.75,.12,.98,0,.48,1.55,steel);
 for(const x of [-.91,.91]){box(car,.12,.38,1.05,x,.88,1.52,red);for(const z of [-1.35,1.35]){const wheel=new T.Mesh(new T.CylinderGeometry(.34,.34,.24,28),rubber);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.34,z);car.add(wheel);if(x>0&&z>0)removable.push(wheel);const hub=new T.Mesh(new T.CylinderGeometry(.19,.19,.25,20),steel);hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);car.add(hub);if(x>0&&z>0)removable.push(hub)}}
 box(car,.75,.34,.62,0,.83,1.48,steel);const coil=box(car,.18,.16,.4,.22,1.04,1.48,mat(0x242424));box(car,.34,.25,.36,-.57,.77,1.65,rubber);
@@ -109,6 +109,20 @@ box(scene,3.1,.1,.75,-3,.98,-5.5,steel);
 for(let i=0;i<4;i++){box(scene,2.8,.14,.04,-3,.2+i*.19,-5.15,accent);box(scene,.65,.035,.06,-3,.2+i*.19,-5.1,steel)}
 box(scene,.7,1.1,.55,3,.55,-5,blue);
 for(let i=0;i<6;i++)box(car,.13,.09,.13,.22,1.03,1.1+i*.13,dark);
+// Workshop detail and wheel hardware.
+for(const side of [-1,1]){
+ box(car,.035,.025,1.48,side*.91,.99,-.34,dark);
+ box(car,.045,.055,.22,side*.94,.94,-.65,steel);
+ for(const z of [-1.35,1.35]){
+  const rim=new T.Mesh(new T.TorusGeometry(.225,.025,8,32),steel);rim.rotation.y=Math.PI/2;rim.position.set(side*1.1,.34,z);car.add(rim);if(side>0&&z>0)removable.push(rim);
+  for(let i=0;i<5;i++){const a=i*2*Math.PI/5;const lug=new T.Mesh(new T.CylinderGeometry(.023,.023,.045,6),steel);lug.rotation.z=Math.PI/2;lug.position.set(side*1.13,.34+.085*Math.cos(a),z+.085*Math.sin(a));car.add(lug);if(side>0&&z>0)removable.push(lug);}
+ }
+}
+for(const x of [-2.4,2.4])box(scene,.075,.008,5.8,x,.005,0,yellow);
+for(let i=0;i<5;i++)box(scene,.23,.008,.65,-2.4,.007,-2.4+i*.42,dark);
+box(scene,2.5,.08,.55,3.6,1.5,-5.5,steel);
+for(let i=0;i<5;i++)box(scene,.27,.3,.35,2.65+i*.43,1.69,-5.5,i%2?blue:dark);
+box(scene,14,.18,.12,0,.25,-5.86,yellow);
 const ray=new T.Raycaster();let down;renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>8||!opened)return;const b=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),camera);if(ray.intersectObject(coil).length){notice=state.repaired?'Ignition coil: replaced.':'Ignition coil: inspect and scan for fault.';refresh()}});
 function resize(){const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(host);resize();
 renderer.setAnimationLoop(()=>{moving.position.y=T.MathUtils.lerp(moving.position.y,raised?1.8:0,.07);bonnet.rotation.x=T.MathUtils.lerp(bonnet.rotation.x,opened?-1.1:0,.1);for(const mesh of removable)mesh.visible=!wheelOff;if(frontCaliper)frontCaliper.visible=!caliperOff;if(frontDisc)frontDisc.visible=!discOff;controls.update();renderer.render(scene,camera)});
